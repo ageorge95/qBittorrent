@@ -29,10 +29,12 @@
 
 #include "propertieswidget.h"
 
+#include <QAbstractItemModel>
 #include <QClipboard>
 #include <QDateTime>
 #include <QDebug>
 #include <QFuture>
+#include <QItemSelectionModel>
 #include <QListWidgetItem>
 #include <QMenu>
 #include <QMessageBox>
@@ -97,6 +99,8 @@ PropertiesWidget::PropertiesWidget(QWidget *parent)
     connect(m_ui->stackedProperties, &QStackedWidget::currentChanged, this, &PropertiesWidget::loadDynamicData);
     connect(BitTorrent::Session::instance(), &BitTorrent::Session::torrentSavePathChanged, this, &PropertiesWidget::updateSavePath);
     connect(m_ui->filesList, &TorrentContentWidget::stateChanged, this, &PropertiesWidget::saveSettings);
+    connect(m_ui->filesList->selectionModel(), &QItemSelectionModel::selectionChanged, this, &PropertiesWidget::updateSelectedContentSize);
+    connect(m_ui->filesList->model(), &QAbstractItemModel::modelReset, this, &PropertiesWidget::updateSelectedContentSize);
 
     // set bar height relative to screen dpi
     const int barHeight = 18;
@@ -242,6 +246,7 @@ void PropertiesWidget::clear()
     m_piecesAvailability->clear();
     m_peerList->clear();
     m_contentFilterLine->clear();
+    updateSelectedContentSize();
 }
 
 BitTorrent::Torrent *PropertiesWidget::getCurrentTorrent() const
@@ -278,6 +283,19 @@ void PropertiesWidget::updateSavePath(BitTorrent::Torrent *const torrent)
 {
     if (torrent == m_torrent)
         m_ui->labelSavePathVal->setText(m_torrent->savePath().toString());
+}
+
+void PropertiesWidget::updateSelectedContentSize()
+{
+    if (!m_ui->filesList->selectionModel()->hasSelection())
+    {
+        m_ui->selectedSizeLabel->setVisible(false);
+        return;
+    }
+
+    const qlonglong totalSize = m_ui->filesList->getSelectedContentSize();
+    m_ui->selectedSizeLabel->setText(tr("Selected size: %1").arg(Utils::Misc::friendlyUnit(totalSize)));
+    m_ui->selectedSizeLabel->setVisible(true);
 }
 
 void PropertiesWidget::showContentFilterContextMenu()

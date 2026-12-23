@@ -102,6 +102,7 @@ protected slots:
 private slots:
     void configure();
     void updateSavePath(BitTorrent::Torrent *torrent);
+    void updateSelectedContentSize();
 
 private:
     QPushButton *getButtonFromIndex(int index);
