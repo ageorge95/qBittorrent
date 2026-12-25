@@ -43,6 +43,7 @@
 #include <QWheelEvent>
 
 #include "base/bittorrent/torrentcontenthandler.h"
+#include "base/global.h"
 #include "base/path.h"
 #include "base/utils/string.h"
 #include "autoexpandabledialog.h"
@@ -188,6 +189,26 @@ Path TorrentContentWidget::getItemPath(const QModelIndex &index) const
     for (QModelIndex i = index; i.isValid(); i = i.parent())
         path = Path(i.data().toString()) / path;
     return path;
+}
+
+qlonglong TorrentContentWidget::getSelectedContentSize() const
+{
+    const BitTorrent::TorrentContentHandler *contentHandler = m_model->contentHandler();
+    if (!contentHandler)
+        return 0;
+
+    // Unite the file indexes to avoid counting a file more than once
+    // (e.g. when both a folder and its children are selected)
+    QSet<int> fileIndexes;
+    const QModelIndexList selectedIndexes = selectionModel()->selectedIndexes();
+    for (const QModelIndex &index : selectedIndexes)
+        fileIndexes.unite(m_filterModel->getFileIndexes(index));
+
+    qlonglong totalSize = 0;
+    for (const int fileIndex : asConst(fileIndexes))
+        totalSize += contentHandler->fileSize(fileIndex);
+
+    return totalSize;
 }
 
 void TorrentContentWidget::setFilterPattern(const QString &patternText, const FilterPatternFormat format)

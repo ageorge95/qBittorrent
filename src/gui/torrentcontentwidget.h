@@ -92,6 +92,7 @@ public:
 
     int getFileIndex(const QModelIndex &index) const;
     Path getItemPath(const QModelIndex &index) const;
+    qlonglong getSelectedContentSize() const;
 
     void setFilterPattern(const QString &patternText, FilterPatternFormat format = FilterPatternFormat::Wildcards);
 
